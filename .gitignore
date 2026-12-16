@@ -1,0 +1,18 @@
+# Build & dependencies
+/target
+/dist
+Cargo.lock
+
+# AI Models (downloaded at runtime & cached in IndexedDB)
+*.bin
+*.onnx
+*.gguf
+*.wasm.tmp
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/

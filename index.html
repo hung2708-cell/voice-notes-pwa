@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#e0f2fe" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Voice Notes" />
+  <title>Sổ Ghi Chép Giọng Nói — Voice Notes</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+
+  <link data-trunk rel="css" href="styles/main.css" />
+  <link data-trunk rel="copy-dir" href="js" />
+  <link data-trunk rel="copy-file" href="public/manifest.json" />
+  <link data-trunk rel="copy-file" href="public/sw.js" />
+  <link data-trunk rel="copy-file" href="public/icon-192.png" />
+  <link data-trunk rel="copy-file" href="public/icon-512.png" />
+  <link data-trunk rel="copy-file" href="public/apple-touch-icon.png" />
+  <link data-trunk rel="rust" />
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/stt.js"></script>
+</head>
+<body>
+  <!-- Mesh Gradient Background Orbs -->
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Notes Drawer Backdrop & Glass Sidebar -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="notes-drawer" class="notes-drawer glass-panel" aria-label="Danh sách ghi chú">
+    <div class="drawer-header">
+      <h2 class="drawer-title">Ghi chú của tôi</h2>
+      <div class="drawer-actions">
+        <button id="new-note-btn" class="icon-btn primary-pill" type="button" title="Tạo ghi chú mới" aria-label="Tạo ghi chú mới">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>Mới</span>
+        </button>
+        <button id="drawer-close" class="icon-btn" type="button" title="Đóng" aria-label="Đóng danh sách">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+    <div id="notes-list" class="notes-list"></div>
+  </aside>
+
+  <!-- Main 3-Zone App Shell -->
+  <div class="app-shell">
+    <!-- Zone 1: Top Glass Bar -->
+    <header class="top-glass-bar glass-panel">
+      <button id="drawer-toggle" class="icon-btn" type="button" title="Danh sách ghi chú" aria-label="Mở danh sách ghi chú">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="16" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+
+      <input
+        id="note-title"
+        class="note-title-input"
+        type="text"
+        placeholder="Tiêu đề ghi chú..."
+        autocomplete="off"
+        aria-label="Tiêu đề ghi chú"
+      />
+
+      <div id="status-badge" class="status-badge" data-status="offline-ready" title="Trạng thái hệ thống">
+        <span class="status-dot"></span>
+        <span id="status-text" class="status-text">Sẵn sàng offline</span>
+      </div>
+
+      <button id="theme-toggle" class="icon-btn theme-btn" type="button" title="Chuyển chế độ Kính Sáng / Kính Tối" aria-label="Chuyển chế độ Kính Sáng / Kính Tối">
+        <svg class="icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+    </header>
+
+    <!-- Model Download Progress Bar (Phase 3) -->
+    <div id="model-progress-wrap" class="model-progress-wrap hidden">
+      <div class="model-progress-track">
+        <div id="model-progress-bar" class="model-progress-bar" style="width: 0%"></div>
+      </div>
+      <span id="model-progress-label" class="model-progress-label">0%</span>
+    </div>
+
+    <!-- Service Worker Update Notification (Phase 4) -->
+    <div id="sw-update-banner" class="sw-update-banner glass-panel hidden">
+      <span>Có bản cập nhật mới.</span>
+      <button id="sw-reload-btn" class="chunk-play-btn" type="button">Tải lại</button>
+    </div>
+
+    <!-- Zone 2: Center Glass Paper (~75% viewport) -->
+    <main class="editor-stage">
+      <div class="glass-paper glass-panel">
+        <textarea
+          id="note-editor"
+          class="note-editor"
+          placeholder="Chạm nút Micro bên dưới để bắt đầu ghi chú bằng giọng nói, hoặc gõ trực tiếp tại đây..."
+          spellcheck="false"
+          aria-label="Nội dung ghi chú"
+        ></textarea>
+        <div class="paper-footer">
+          <span id="word-count" class="word-count">0 từ · 0 ký tự</span>
+          <span class="save-indicator">Đã tự động lưu cục bộ</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Phase 2 & 3: VAD Sensitivity & Whisper Model Selector -->
+    <div class="audio-tools-bar">
+      <div class="vad-control glass-panel" title="Điều chỉnh ngưỡng nhận diện giọng nói (tăng lên nếu xung quanh ồn)">
+        <span class="vad-label">Ngưỡng mic</span>
+        <input id="vad-threshold-slider" class="vad-slider" type="range" min="0.006" max="0.060" step="0.002" value="0.018" aria-label="Ngưỡng độ nhạy micro" />
+        <span id="vad-threshold-label" class="vad-value">0.018</span>
+      </div>
+
+      <div class="vad-control glass-panel" title="Chọn mô hình Whisper offline">
+        <span class="vad-label">AI</span>
+        <select id="model-select" class="model-select" aria-label="Chọn mô hình nhận dạng giọng nói">
+          <option value="tiny-q5">Nhẹ • Siêu tốc (32MB)</option>
+          <option value="base-q5">Chuẩn xác cao (60MB)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Zone 3: Floating Glass Dock -->
+    <footer class="dock-wrapper">
+      <nav class="floating-dock glass-panel" aria-label="Điều khiển chính">
+        <!-- Left: Copy / Share -->
+        <button id="share-btn" class="dock-side-btn" type="button" title="Sao chép hoặc Chia sẻ nhanh" aria-label="Sao chép hoặc Chia sẻ nhanh">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+          <span class="dock-label">Chia sẻ</span>
+        </button>
+
+        <!-- Center: 3D Audio-Reactive Mic Button -->
+        <div class="mic-slot">
+          <div class="mic-aura" aria-hidden="true"></div>
+          <button id="mic-btn" class="mic-btn-3d" type="button" title="Bật / Tắt ghi âm giọng nói" aria-label="Bật hoặc tắt micro">
+            <svg class="mic-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+        </div>
+
+        <!-- Right: Export (.md / .doc) -->
+        <div class="export-container">
+          <button id="export-btn" class="dock-side-btn" type="button" title="Xuất file (.doc / .md)" aria-label="Xuất file">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span class="dock-label">Xuất file</span>
+          </button>
+
+          <div id="export-menu" class="export-menu glass-panel" role="menu">
+            <button id="export-doc-btn" class="export-option" type="button" role="menuitem">
+              <span class="ext-badge doc">.DOC</span>
+              <span>Microsoft Word</span>
+            </button>
+            <button id="export-md-btn" class="export-option" type="button" role="menuitem">
+              <span class="ext-badge md">.MD</span>
+              <span>Markdown</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast glass-panel" role="status" aria-live="polite"></div>
+
+  <!-- PWA Service Worker Registration & Cross-Origin Isolation Bootstrap -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", async () => {
+        try {
+          const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+
+          // Enable COOP/COEP for SharedArrayBuffer (whisper.wasm) on static hosts like GitHub Pages
+          if (!window.crossOriginIsolated) {
+            navigator.serviceWorker.addEventListener("controllerchange", () => {
+              if (!sessionStorage.getItem("coi_reloaded")) {
+                sessionStorage.setItem("coi_reloaded", "1");
+                window.location.reload();
+              }
+            });
+          }
+
+          navigator.serviceWorker.addEventListener("message", (event) => {
+            if (event.data && event.data.type === "SW_UPDATED") {
+              const banner = document.getElementById("sw-update-banner");
+              if (banner) banner.classList.remove("hidden");
+            }
+          });
+
+          const reloadBtn = document.getElementById("sw-reload-btn");
+          if (reloadBtn) {
+            reloadBtn.addEventListener("click", () => window.location.reload());
+          }
+        } catch (err) {
+          console.warn("SW registration failed:", err);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

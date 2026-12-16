@@ -38,6 +38,15 @@ export class VadProcessor {
         return this;
     }
     /**
+     * Returns a snapshot of the in-progress speech buffer every ~2.2s while speaking,
+     * allowing live partial text preview without waiting for the sentence to end.
+     * @returns {Float32Array | undefined}
+     */
+    poll_partial() {
+        const ret = wasm.vadprocessor_poll_partial(this.__wbg_ptr);
+        return ret;
+    }
+    /**
      * Processes a mono `Float32Array` frame at `input_sample_rate`.
      * Returns `Some(Float32Array)` (16kHz Mono) when a complete utterance is segmented.
      * @param {Float32Array | number[]} input
@@ -469,7 +478,7 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 138, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 140, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___wasm_bindgen_d0896ed8f68429d0___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_d0896ed8f68429d0___JsError___true_);
             return ret;
         },
@@ -480,7 +489,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MouseEvent")], shim_idx: 15, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true__9);
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true__10);
             return ret;
         },
         __wbindgen_generic_0000000000000004: function(arg0, arg1) {
@@ -541,8 +550,8 @@ function wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3
     wasm.wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true_(arg0, arg1, arg2);
 }
 
-function wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true__9(arg0, arg1, arg2) {
-    wasm.wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true__9(arg0, arg1, arg2);
+function wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true__10(arg0, arg1, arg2) {
+    wasm.wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___js_sys_3fb670512775d583___Float32Array______true__10(arg0, arg1, arg2);
 }
 
 function wasm_bindgen_d0896ed8f68429d0___convert__closures_____invoke___wasm_bindgen_d0896ed8f68429d0___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_d0896ed8f68429d0___JsError___true_(arg0, arg1, arg2) {

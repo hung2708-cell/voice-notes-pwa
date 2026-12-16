@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
-  <link rel="stylesheet" href="/voice-notes-pwa/main-03e92ec991a557b9.css" integrity="sha384-xsIphR5Wgk2rloJrqnxrOzD5rmR9La3gJj5MXrBRyvf2dX9WmfcEkK6sWE54bV5H"/>
+  <link rel="stylesheet" href="/voice-notes-pwa/main-232264eedc5409ce.css" integrity="sha384-zSWVfteMTKobkPwCqohg6ona6ST9Rp2LrEzp18EoJ/0RFu7eTNXtYLR/CHKFXB3M"/>
   
   
   
@@ -21,9 +21,9 @@
   
   
 <script type="module">
-import init, * as bindings from '/voice-notes-pwa/voice-notes-pwa-5fc75ddfa2961ccb.js';
+import init, * as bindings from '/voice-notes-pwa/voice-notes-pwa-80f27075a8f2cc21.js';
 
-const wasm = await init({ module_or_path: '/voice-notes-pwa/voice-notes-pwa-248a46e8ae56611_bg.wasm' });
+const wasm = await init({ module_or_path: '/voice-notes-pwa/voice-notes-pwa-be2317b339b8531a_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -34,7 +34,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 </script>
   <script defer src="js/audio.js"></script>
   <script defer src="js/stt.js"></script>
-<link rel="modulepreload" href="/voice-notes-pwa/voice-notes-pwa-5fc75ddfa2961ccb.js" crossorigin="anonymous" integrity="sha384-/NGjU6ZHb4tpNhy+IxI6ZU9WHsofZQs2XaYd+fciEEfJh+1gh7qcuT3AdUl4QcR/"><link rel="preload" href="/voice-notes-pwa/voice-notes-pwa-248a46e8ae56611_bg.wasm" crossorigin="anonymous" integrity="sha384-F7ISs8sKbCu0cK+VEykiqUzaPOGBRhxQ+4wF7S4do44wlQWFqWqss+xmfHoDXoeg" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="/voice-notes-pwa/voice-notes-pwa-80f27075a8f2cc21.js" crossorigin="anonymous" integrity="sha384-JaEK3459CwW/shXrFaGXhB4jxn+G7jMr2nNcASvLhpsj4DRjqytvpc0bhdq4tQrL"><link rel="preload" href="/voice-notes-pwa/voice-notes-pwa-be2317b339b8531a_bg.wasm" crossorigin="anonymous" integrity="sha384-ygT2/EaYxs3r7rSPl52A139YZNbV2Cw0n6SrmjuGBipaupzmtaoyiibupzHTgP35" as="fetch" type="application/wasm"></head>
 <body>
   <!-- Mesh Gradient Background Orbs -->
   <div class="bg-mesh" aria-hidden="true">
@@ -113,6 +113,10 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
           spellcheck="false"
           aria-label="Nội dung ghi chú"
         ></textarea>
+        <div id="live-partial-bar" class="live-partial-bar hidden" aria-live="polite">
+          <span class="live-dot"></span>
+          <span id="live-partial-text" class="live-partial-text"></span>
+        </div>
         <div class="paper-footer">
           <span id="word-count" class="word-count">0 từ · 0 ký tự</span>
           <span class="save-indicator">Đã tự động lưu cục bộ</span>

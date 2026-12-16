@@ -200,7 +200,7 @@ function extractTranscriptText(result) {
   return "";
 }
 
-async function transcribeChunk(jobId, audioFloat32) {
+async function transcribeChunk(jobId, audioFloat32, isPartial) {
   if (!isModelInitialized || !Module) {
     throw new Error("Model Whisper chưa được nạp.");
   }
@@ -218,7 +218,7 @@ async function transcribeChunk(jobId, audioFloat32) {
   });
 
   const text = extractTranscriptText(result);
-  self.postMessage({ type: "transcript", jobId, text });
+  self.postMessage({ type: "transcript", jobId, text, isPartial: !!isPartial });
 }
 
 self.onmessage = async (event) => {
@@ -231,7 +231,7 @@ self.onmessage = async (event) => {
       }
       await loadModel(data.modelId || "tiny-q5");
     } else if (data.type === "transcribe") {
-      await transcribeChunk(data.jobId, data.audio);
+      await transcribeChunk(data.jobId, data.audio, data.isPartial);
     }
   } catch (err) {
     self.postMessage({

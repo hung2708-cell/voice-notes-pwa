@@ -43,7 +43,11 @@
         processNextInQueue();
       } else if (msg.type === "transcript") {
         isProcessing = false;
-        hooks.onTranscript(msg.text || "");
+        if (msg.isPartial) {
+          if (hooks.onPartial) hooks.onPartial(msg.text || "");
+        } else {
+          hooks.onTranscript(msg.text || "");
+        }
         processNextInQueue();
       } else if (msg.type === "error") {
         isInitializing = false;
@@ -80,6 +84,15 @@
     processNextInQueue();
   }
 
+  function enqueuePartial(float32Chunk) {
+    if (!isReady || isProcessing || queue.length > 0) return;
+    if (!float32Chunk || float32Chunk.length === 0) return;
+    isProcessing = true;
+    const w = ensureWorker();
+    const copy = new Float32Array(float32Chunk);
+    w.postMessage({ type: "transcribe", jobId: nextJobId++, audio: copy, isPartial: true }, [copy.buffer]);
+  }
+
   function processNextInQueue() {
     if (!isReady || isProcessing || queue.length === 0) return;
     isProcessing = true;
@@ -96,9 +109,11 @@
   window.voiceStt = {
     initModel,
     enqueueAudio,
+    enqueuePartial,
     getSelectedModel,
     setSelectedModel,
     isReady: () => isReady,
+    isIdle: () => isReady && !isProcessing && queue.length === 0,
     isInitializing: () => isInitializing,
     queueLength: () => queue.length,
   };

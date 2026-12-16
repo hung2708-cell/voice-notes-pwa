@@ -147,17 +147,25 @@ async function loadModel(modelId) {
   }
 
   if (!Module) {
-    Module = await createModule({
-      print: () => {},
-      printErr: (msg) => console.debug("[whisper.wasm]", msg),
-    });
-    Module.onTranscribed = (result) => {
+    const onTranscribedHandler = (result) => {
       if (pendingResolve) {
         const resolve = pendingResolve;
         pendingResolve = null;
         resolve(result);
       }
     };
+    Module = await createModule({
+      print: () => {},
+      printErr: (msg) => console.debug("[whisper.wasm]", msg),
+      onTranscribed: onTranscribedHandler,
+      onProgress: () => {},
+      onNewSegment: () => {},
+      onCanceled: () => {},
+    });
+    Module.onTranscribed = onTranscribedHandler;
+    Module.onProgress = Module.onProgress || (() => {});
+    Module.onNewSegment = Module.onNewSegment || (() => {});
+    Module.onCanceled = Module.onCanceled || (() => {});
   }
 
   if (isModelInitialized) {

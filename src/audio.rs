@@ -4,9 +4,10 @@ use wasm_bindgen::prelude::*;
 
 pub const TARGET_SAMPLE_RATE: u32 = 16_000;
 const PRE_ROLL_SAMPLES: usize = 4_000; // 0.25s at 16kHz
-const SILENCE_CUT_SAMPLES: usize = 20_800; // 1.30s at 16kHz
+const SILENCE_CUT_SAMPLES: usize = 12_800; // 0.80s pause at 16kHz for snappy response
 const TAIL_KEEP_SAMPLES: usize = 2_400; // 0.15s tail retained when trimming silence
-const MAX_SPEECH_SAMPLES: usize = 240_000; // 15.0s max chunk at 16kHz
+const MAX_SPEECH_SAMPLES: usize = 96_000; // 6.0s max chunk so continuous speech commits smoothly
+const PARTIAL_INTERVAL_SAMPLES: usize = 35_200; // ~2.2s live preview interval while speaking
 const MIN_FLUSH_SAMPLES: usize = 4_800; // 0.30s minimum to emit on manual stop
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +28,7 @@ pub struct VadProcessor {
     pre_roll: VecDeque<f32>,
     speech_buffer: Vec<f32>,
     silence_samples: usize,
+    samples_since_partial: usize,
 }
 
 #[wasm_bindgen]
@@ -48,6 +50,7 @@ impl VadProcessor {
             pre_roll: VecDeque::with_capacity(PRE_ROLL_SAMPLES + 512),
             speech_buffer: Vec::with_capacity(TARGET_SAMPLE_RATE as usize * 4),
             silence_samples: 0,
+            samples_since_partial: 0,
         }
     }
 
@@ -67,6 +70,20 @@ impl VadProcessor {
         self.pre_roll.clear();
         self.speech_buffer.clear();
         self.silence_samples = 0;
+        self.samples_since_partial = 0;
+    }
+
+    /// Returns a snapshot of the in-progress speech buffer every ~2.2s while speaking,
+    /// allowing live partial text preview without waiting for the sentence to end.
+    pub fn poll_partial(&mut self) -> Option<Float32Array> {
+        if self.state != VadState::Speaking
+            || self.samples_since_partial < PARTIAL_INTERVAL_SAMPLES
+            || self.speech_buffer.len() < MIN_FLUSH_SAMPLES
+        {
+            return None;
+        }
+        self.samples_since_partial = 0;
+        Some(Float32Array::from(self.speech_buffer.as_slice()))
     }
 
     /// Processes a mono `Float32Array` frame at `input_sample_rate`.
@@ -149,6 +166,7 @@ impl VadProcessor {
                 if is_voice {
                     self.state = VadState::Speaking;
                     self.silence_samples = 0;
+                    self.samples_since_partial = resampled.len();
                     self.speech_buffer.clear();
                     self.speech_buffer.extend(self.pre_roll.drain(..));
                     self.speech_buffer.extend_from_slice(&resampled);
@@ -164,6 +182,7 @@ impl VadProcessor {
             }
             VadState::Speaking => {
                 self.speech_buffer.extend_from_slice(&resampled);
+                self.samples_since_partial += resampled.len();
 
                 if is_voice {
                     self.silence_samples = 0;
@@ -202,6 +221,7 @@ impl VadProcessor {
         }
         self.state = VadState::Waiting;
         self.silence_samples = 0;
+        self.samples_since_partial = 0;
         self.pre_roll.clear();
         chunk
     }

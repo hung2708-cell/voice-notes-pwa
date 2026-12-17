@@ -331,6 +331,28 @@ fn get_voice_stt() -> Option<JsValue> {
     }
 }
 
+fn is_stt_idle() -> bool {
+    let Some(stt) = get_voice_stt() else {
+        return false;
+    };
+    Reflect::get(&stt, &JsValue::from_str("isIdle"))
+        .ok()
+        .and_then(|v| v.dyn_into::<Function>().ok())
+        .and_then(|f| f.call0(&stt).ok())
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+fn send_partial_chunk(chunk: Float32Array) {
+    if let Some(stt) = get_voice_stt() {
+        if let Ok(enq_fn) = Reflect::get(&stt, &JsValue::from_str("enqueuePartial"))
+            .and_then(|v| v.dyn_into::<Function>())
+        {
+            let _ = enq_fn.call1(&stt, &chunk);
+        }
+    }
+}
+
 fn is_mic_recording() -> bool {
     let Some(audio) = get_voice_audio() else {
         return false;
@@ -401,6 +423,7 @@ fn init_stt_engine(
     let doc_trans = document.clone();
     let state_trans = Rc::clone(state);
     let on_transcript = Closure::wrap(Box::new(move |raw_text: String| {
+        set_live_partial(&doc_trans, "");
         insert_transcript_into_editor(&doc_trans, &state_trans, &raw_text);
         if is_mic_recording() {
             set_status_badge(&doc_trans, "waiting", "Đang chờ giọng nói...");
@@ -409,9 +432,16 @@ fn init_stt_engine(
         }
     }) as Box<dyn FnMut(String)>);
 
+    let doc_partial = document.clone();
+    let on_partial = Closure::wrap(Box::new(move |raw_text: String| {
+        let cleaned = commands::process_transcript(&raw_text, "");
+        set_live_partial(&doc_partial, &cleaned);
+    }) as Box<dyn FnMut(String)>);
+
     let doc_err = document.clone();
     let on_error = Closure::wrap(Box::new(move |msg: String| {
         update_model_progress(&doc_err, 100, "", "");
+        set_live_partial(&doc_err, "");
         set_status_badge(&doc_err, "offline-ready", "AI tạm gián đoạn");
         show_toast(&doc_err, &msg);
     }) as Box<dyn FnMut(String)>);
@@ -420,12 +450,14 @@ fn init_stt_engine(
     let _ = Reflect::set(&callbacks, &JsValue::from_str("onProgress"), on_progress.as_ref().unchecked_ref());
     let _ = Reflect::set(&callbacks, &JsValue::from_str("onReady"), on_ready.as_ref().unchecked_ref());
     let _ = Reflect::set(&callbacks, &JsValue::from_str("onTranscript"), on_transcript.as_ref().unchecked_ref());
+    let _ = Reflect::set(&callbacks, &JsValue::from_str("onPartial"), on_partial.as_ref().unchecked_ref());
     let _ = Reflect::set(&callbacks, &JsValue::from_str("onError"), on_error.as_ref().unchecked_ref());
 
     on_status.forget();
     on_progress.forget();
     on_ready.forget();
     on_transcript.forget();
+    on_partial.forget();
     on_error.forget();
 
     let model_arg = match model_override {
@@ -437,6 +469,21 @@ fn init_stt_engine(
         .and_then(|v| v.dyn_into::<Function>())
     {
         let _ = init_fn.call2(&stt, &model_arg, &callbacks);
+    }
+}
+
+fn set_live_partial(document: &Document, text: &str) {
+    let Some(bar) = get_el(document, "live-partial-bar") else {
+        return;
+    };
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        let _ = bar.class_list().add_1("hidden");
+    } else {
+        let _ = bar.class_list().remove_1("hidden");
+        if let Some(span) = get_el(document, "live-partial-text") {
+            span.set_text_content(Some(trimmed));
+        }
     }
 }
 
@@ -716,13 +763,18 @@ fn setup_event_listeners(document: &Document, state: &Rc<RefCell<AppState>>) -> 
                 let speaking_frame = Rc::clone(&speaking_c);
                 let on_frame = Closure::wrap(Box::new(move |frame: Float32Array| {
                     let samples = frame.to_vec();
-                    let (emitted, now_speaking) = {
+                    let (emitted, partial, now_speaking) = {
                         let mut guard = vad_frame.borrow_mut();
                         if let Some(ref mut vad) = *guard {
                             let res = vad.process_frame(&samples);
-                            (res, vad.is_speaking())
+                            let part = if res.is_none() && is_stt_idle() {
+                                vad.poll_partial()
+                            } else {
+                                None
+                            };
+                            (res, part, vad.is_speaking())
                         } else {
-                            (None, false)
+                            (None, None, false)
                         }
                     };
 
@@ -730,6 +782,9 @@ fn setup_event_listeners(document: &Document, state: &Rc<RefCell<AppState>>) -> 
                         *speaking_frame.borrow_mut() = false;
                         handle_completed_chunk(&doc_frame, chunk);
                     } else {
+                        if let Some(p_chunk) = partial {
+                            send_partial_chunk(p_chunk);
+                        }
                         let mut prev = speaking_frame.borrow_mut();
                         if now_speaking != *prev {
                             *prev = now_speaking;

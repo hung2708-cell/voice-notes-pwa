@@ -1,4 +1,4 @@
-const CACHE_VERSION = "voice-notes-v1";
+const CACHE_VERSION = "voice-notes-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

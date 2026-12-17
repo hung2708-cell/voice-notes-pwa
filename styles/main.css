@@ -350,6 +350,39 @@ body.dark-glass .theme-btn .icon-moon { display: none; }
   color: var(--placeholder);
 }
 
+.live-partial-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-top: 6px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.live-partial-bar.hidden {
+  display: none;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+  animation: pulse-dot 0.9s infinite ease-in-out;
+}
+
+.live-partial-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .paper-footer {
   display: flex;
   align-items: center;
